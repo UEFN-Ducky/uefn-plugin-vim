@@ -14,7 +14,10 @@ def _norm_verse_path(relative_path: str) -> str:
 
 
 def _push_batch(actions: list[dict[str, Any]]) -> None:
-    from frontend.ui_web.verse_editor.panel_events import push_agent_event
+    try:
+        from backend.plugin_api import push_agent_event
+    except ImportError:  # app older than backend.plugin_api
+        from frontend.ui_web.verse_editor.panel_events import push_agent_event
 
     push_agent_event({"type": "editor_batch", "editor_batch": {"actions": actions}})
 
@@ -22,7 +25,10 @@ def _push_batch(actions: list[dict[str, Any]]) -> None:
 def _plugin_enabled() -> bool:
     """Master enable lives in plugin UI prefs (shell.boot / settings.sections)."""
     try:
-        from backend.uefn_plugins.host import is_plugin_enabled
+        try:
+            from backend.plugin_api import is_plugin_enabled
+        except ImportError:  # app older than backend.plugin_api
+            from backend.uefn_plugins.host import is_plugin_enabled
 
         return bool(is_plugin_enabled("vim"))
     except Exception:
@@ -31,7 +37,10 @@ def _plugin_enabled() -> bool:
 
 def _prefs_enabled() -> bool:
     try:
-        from frontend.ui_web.panel_api import PanelApi
+        try:
+            from backend.plugin_api import PanelApi
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web.panel_api import PanelApi
 
         # Prefs are client-side; MCP path treats plugin-enabled as gate.
         # Boot.js also checks prefs.enabled.
@@ -47,7 +56,10 @@ def register(api) -> None:
         if not _prefs_enabled():
             raise ValueError("Vim plugin is disabled — enable it in Settings → Store / Vim")
         rel = _norm_verse_path(relative_path)
-        from backend.bridge import resolve_workspace_path
+        try:
+            from backend.plugin_api import resolve_workspace_path
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import resolve_workspace_path
 
         resolve_workspace_path(rel)
         _push_batch(
@@ -65,7 +77,10 @@ def register(api) -> None:
         if not _prefs_enabled():
             raise ValueError("Vim plugin is disabled — enable it in Settings → Store / Vim")
         rel = _norm_verse_path(relative_path)
-        from backend.bridge import resolve_workspace_path
+        try:
+            from backend.plugin_api import resolve_workspace_path
+        except ImportError:  # app older than backend.plugin_api
+            from backend.bridge import resolve_workspace_path
 
         resolve_workspace_path(rel)
         cmd = (command or "").strip()
@@ -79,7 +94,10 @@ def register(api) -> None:
     def workspace_editor_get_state(relative_path: str, pretty: bool = False) -> str:
         """Get Verse editor state (cursor, selection, vim mode) for a path."""
         rel = _norm_verse_path(relative_path)
-        from frontend.ui_web.verse_editor.editor_state_registry import get_state
+        try:
+            from backend.plugin_api import get_state
+        except ImportError:  # app older than backend.plugin_api
+            from frontend.ui_web.verse_editor.editor_state_registry import get_state
 
         snapshot = get_state(rel)
         master = _prefs_enabled()
